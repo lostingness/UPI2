@@ -21,6 +21,10 @@ export interface OrderRow {
    * (migration 017, lib/orders/payer-secret.ts). NULL on legacy orders
    * created before this fix. Never serialised to the pay page. */
   payer_secret?: string | null;
+  /** SaaS subscription checkout link (migration 019): set when this order
+   * pays a subscription invoice via gateway checkout. Optional/absent
+   * pre-019; mark-paid settlement guards the missing column. */
+  subscription_invoice_id?: number | string | null;
   paid_at: string | null; expires_at: string | null; original_expires_at: string | null;
   last_checked_at: string | null; sandbox_simulated_at: string | null;
   webhook_event_sequence: number; verification_token: string | null;

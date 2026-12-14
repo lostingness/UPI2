@@ -31,6 +31,31 @@ import { getSql } from "../db";
 import { ApiError, isUniqueViolation } from "../errors";
 import { releaseAllocation } from "./allocations";
 import { notifyOrderEvent } from "../notifications";
+import { settleSubscriptionCheckout } from "../saas";
+
+/** SaaS gateway-checkout settlement (migration 019): after a
+ * provider-verified live order is durably paid, settle its linked
+ * subscription invoice. Best-effort — a settlement failure (including
+ * the pre-019 missing subscription_invoice_id column, guarded inside)
+ * must never break or roll back the payment flow; conditions that fail
+ * park as requires_review for admin reconciliation. */
+async function settleSaasCheckoutBestEffort(sql: ReturnType<typeof getSql>, order: OrderRow): Promise<void> {
+  try {
+    const result = await settleSubscriptionCheckout(sql, {
+      id: Number(order.id), user_id: Number(order.user_id), status: order.status,
+      environment: order.environment, verified_by: order.verified_by,
+      amount: order.amount, utr: order.utr, provider_txn_id: order.provider_txn_id,
+      paid_at: order.paid_at, order_no: order.order_no,
+      subscription_invoice_id: order.subscription_invoice_id == null
+        ? null : Number(order.subscription_invoice_id),
+    });
+    if (result.status === "requires_review") {
+      console.error(`[markPaid] subscription checkout for order ${order.id} requires review: ${result.reason}`);
+    }
+  } catch (e) {
+    console.error(`[markPaid] subscription checkout settlement failed for order ${order.id} (payment unaffected)`, e);
+  }
+}
 
 export interface EvidenceContext {
   accountProvider: string;
@@ -90,7 +115,15 @@ async function recordPaidOutboxWithRetry(sql: ReturnType<typeof getSql>, paidOrd
 /** DB transition: conditional UPDATE (only pending/expired → paid) + outbox insert.
  * Returns "paid" | "already-paid" (idempotent no-op) | throws ApiError on conflict. */
 export async function markPaidInDb(order: OrderRow, v: VerificationResult, ctx: EvidenceContext): Promise<"paid" | "already-paid"> {
-  if (order.status === "paid") return "already-paid";
+  if (order.status === "paid") {
+    // Idempotent settlement retry: if a previous settlement attempt
+    // failed after the paid commit, a re-check settles it now (the
+    // settlement itself is idempotent and provider-verified only).
+    if (order.verified_by === "provider" && order.environment === "live") {
+      await settleSaasCheckoutBestEffort(getSql(), order);
+    }
+    return "already-paid";
+  }
   const err = validateVerificationEvidence(order, v, ctx);
   if (err) throw new ApiError(422, err);
   const utr = (v.utr ?? "").trim().toUpperCase() || null;
@@ -146,5 +179,7 @@ export async function markPaidInDb(order: OrderRow, v: VerificationResult, ctx: 
   // Only on a real transition: "already-paid" returns before this point,
   // so a re-verified order never chimes twice.
   await notifyOrderEvent("payment_received", paidOrder, { via: "provider" });
+  // SaaS: settle a linked subscription invoice (best-effort, see above).
+  await settleSaasCheckoutBestEffort(sql, paidOrder);
   return "paid";
 }

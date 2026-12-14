@@ -14,16 +14,22 @@ import { LogoutButton } from "./layout-client";
 import { SoundToggle } from "./sound-toggle";
 import { LiquidNav, type LiquidNavLink } from "./liquid-nav";
 import {
+  Activity,
   BookOpen,
   Bug,
   CreditCard,
+  Crown,
   FlaskConical,
   Info,
+  Layers,
   LayoutDashboard,
   ListOrdered,
+  Mail,
   MessagesSquare,
   Plus,
   QrCode,
+  Receipt,
+  Repeat,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -87,6 +93,7 @@ export function SiteFooter() {
               <li><Link href="/dashboard" className={linkCls}>Dashboard</Link></li>
               <li><Link href="/orders/new" className={linkCls}>New payment link</Link></li>
               <li><Link href="/sandbox" className={linkCls}>Sandbox</Link></li>
+              <li><Link href="/contact" className={linkCls}>Contact</Link></li>
             </ul>
           </nav>
           <nav aria-label="Developers">
@@ -151,6 +158,8 @@ const MERCHANT_LINKS = [
   { href: "/orders", label: "Orders", icon: ICONS.orders },
   { href: "/orders/new", label: "New payment link", icon: ICONS.plus },
   { href: "/accounts", label: "Payment accounts", icon: ICONS.accounts },
+  { href: "/subscription", label: "Subscription", icon: ICONS.wallet },
+  { href: "/billing", label: "Billing", icon: ICONS.receipt },
   { href: "/settings", label: "API and webhooks", icon: ICONS.settings },
   { href: "/sandbox", label: "Sandbox", icon: ICONS.sandbox },
   { href: "/docs", label: "Docs", icon: ICONS.docs },
@@ -164,6 +173,11 @@ const ADMIN_LINKS = [
   { href: "/admin/webhooks", label: "Webhooks", icon: ICONS.webhooks },
   { href: "/admin/audit-logs", label: "Audit logs", icon: ICONS.audit },
   { href: "/admin/transaction-debugger", label: "Transaction debugger", icon: ICONS.debug },
+  { href: "/admin/plans", label: "Plans", icon: ICONS.plans },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: ICONS.repeat },
+  { href: "/admin/billing", label: "Billing", icon: ICONS.receipt },
+  { href: "/admin/contact-messages", label: "Contact messages", icon: ICONS.mail },
+  { href: "/admin/system-health", label: "System health", icon: ICONS.activity },
 ];
 
 function NavList({ links, active }: { links: { href: string; label: string; icon: string }[]; active: string }) {
@@ -187,6 +201,8 @@ const LUCIDE_FOR: Record<string, LucideIcon> = {
   "/orders": ListOrdered,
   "/orders/new": Plus,
   "/accounts": CreditCard,
+  "/subscription": Crown,
+  "/billing": Receipt,
   "/settings": Settings,
   "/sandbox": FlaskConical,
   "/docs": BookOpen,
@@ -197,6 +213,11 @@ const LUCIDE_FOR: Record<string, LucideIcon> = {
   "/admin/webhooks": Webhook,
   "/admin/audit-logs": ScrollText,
   "/admin/transaction-debugger": Bug,
+  "/admin/plans": Layers,
+  "/admin/subscriptions": Repeat,
+  "/admin/billing": Receipt,
+  "/admin/contact-messages": Mail,
+  "/admin/system-health": Activity,
 };
 
 function toNavLink(

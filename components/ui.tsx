@@ -43,6 +43,23 @@ const STATUS_STYLE: Record<string, string> = {
   blocked: "text-red-700 dark:text-red-300",
   sandbox: "text-amber-700 dark:text-amber-300",
   live: "text-emerald-700 dark:text-emerald-300",
+  // SaaS subscription / invoice / billing-payment statuses (migration 019).
+  trialing: "text-sky-700 dark:text-sky-300",
+  past_due: "text-red-700 dark:text-red-300",
+  grace: "text-amber-700 dark:text-amber-300",
+  cancelled: "text-[var(--faint)]",
+  suspended: "text-red-700 dark:text-red-300",
+  unpaid: "text-amber-700 dark:text-amber-300",
+  overdue: "text-red-700 dark:text-red-300",
+  pending_verification: "text-sky-700 dark:text-sky-300",
+  verified: "text-emerald-700 dark:text-emerald-300",
+  rejected: "text-red-700 dark:text-red-300",
+  awaiting_payment: "text-amber-700 dark:text-amber-300",
+  legacy_grandfathered: "text-emerald-700 dark:text-emerald-300",
+  approved: "text-emerald-700 dark:text-emerald-300",
+  inactive: "text-[var(--faint)]",
+  refunded: "text-sky-700 dark:text-sky-300",
+  requires_review: "text-sky-700 dark:text-sky-300",
 };
 
 const STATUS_DOT: Record<string, string> = {
@@ -50,6 +67,13 @@ const STATUS_DOT: Record<string, string> = {
   expired: "bg-slate-500", failed: "bg-red-400", active: "bg-emerald-400",
   disabled: "bg-slate-500", delivered: "bg-emerald-400", blocked: "bg-red-400",
   sandbox: "bg-amber-400", live: "bg-emerald-400",
+  trialing: "bg-sky-400", past_due: "bg-red-400", grace: "bg-amber-400",
+  cancelled: "bg-slate-500", suspended: "bg-red-400", unpaid: "bg-amber-400",
+  overdue: "bg-red-400", pending_verification: "bg-sky-400",
+  verified: "bg-emerald-400", rejected: "bg-red-400",
+  awaiting_payment: "bg-amber-400", legacy_grandfathered: "bg-emerald-400",
+  approved: "bg-emerald-400", inactive: "bg-slate-500", refunded: "bg-sky-400",
+  requires_review: "bg-sky-400",
 };
 
 export function StatusPill({ status, label }: { status: string; label?: string }) {
@@ -177,4 +201,8 @@ export const ICONS = {
   shield: "M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10zM9 11.5l2 2 4-4",
   qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14h1M14 20h1M20 20h1M17 17h1",
   receipt: "M5 3h14v18l-2-1.5L15 21l-2-1.5L11 21l-2-1.5L7 21l-2-1.5V3zM9 7h6M9 11h6",
+  plans: "M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+  mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+  activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  repeat: "M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3",
 } as const;

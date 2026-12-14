@@ -27,6 +27,7 @@ import { decryptText } from "../crypto";
 import { allocatePayableAmount, getMerchantQrSettings, releaseAllocation, toPaiseStrict, paiseToAmount, type QrMethod } from "./allocations";
 import { ensurePayerSecretColumn, newPayerSecret } from "./payer-secret";
 import { notifyOrderEvent } from "../notifications";
+import { assertCanCreateOrderSaas, recordOrderUsageSaas } from "../saas";
 import crypto from "node:crypto";
 
 export interface AccountRow {
@@ -146,6 +147,11 @@ export async function createOrder(input: CreateOrderInput) {
   const clientOrderId = input.clientOrderId ?? orderNo;
   let account: AccountRow | null = null;
   if (input.environment === "live") {
+    // SaaS entitlement gate (live only; sandbox never gated). Fail-open
+    // when migration 019 is not applied or billing reads hiccup — only a
+    // definite blocked status / exhausted quota throws 403. Admins are
+    // exempt inside (role resolved from the user row).
+    await assertCanCreateOrderSaas(sql, { id: input.userId });
     const merchant = first<Row>(await sql`SELECT rotation_mode FROM users WHERE id = ${input.userId}`);
     account = await resolveAccount(sql, input.userId, input.amount, input.paymentAccountId ?? null, (merchant?.rotation_mode as string) ?? "random");
   } else if (input.paymentAccountId) {
@@ -254,6 +260,9 @@ export async function createOrder(input: CreateOrderInput) {
     // Best-effort — notifyOrderEvent never throws, so creation is unaffected.
     if (!useUnique) {
       await notifyOrderEvent("order_created", order);
+      if (input.environment === "live") {
+        await recordOrderUsageSaas(sql, input.userId, Number(order.id));
+      }
       return order;
     }
     try {
@@ -265,6 +274,7 @@ export async function createOrder(input: CreateOrderInput) {
       const updated = await sql`UPDATE orders SET payable_amount = ${allocated.payableAmount}, updated_at = NOW() WHERE id = ${order.id} RETURNING *`;
       const finalOrder = (updated as import("./types").OrderRow[])[0];
       await notifyOrderEvent("order_created", finalOrder);
+      await recordOrderUsageSaas(sql, input.userId, Number(finalOrder.id));
       return finalOrder;
     } catch (e) {
       // Allocation (or the payable update) failed: leave no order row behind.

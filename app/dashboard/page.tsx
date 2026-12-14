@@ -2,9 +2,12 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout";
 import { AnimatedCount, AnimatedMoney } from "@/components/layout-client";
-import { DbNotConfigured, StatCard, inr } from "@/components/ui";
+import { DbNotConfigured, StatCard, StatusPill, fmtDate, inr } from "@/components/ui";
 import { OrdersTable } from "@/components/orders-table";
+import { statusLabel } from "@/components/saas-ui";
 import { dbConfigured, getDashboard, getSessionSafe, requireUser } from "@/components/server-data";
+import { getSql } from "@/lib/db";
+import { canCreateOrders, getMerchantEntitlement, type Entitlement } from "@/lib/saas";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +61,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     );
   }
   const d = await getDashboard(user.id, environment);
+  // Plan card only when SaaS billing is installed (migration 019 applied);
+  // entitlement reads fail open pre-019, so this stays hidden until then.
+  let entitlement: Entitlement | null = null;
+  try {
+    entitlement = await getMerchantEntitlement(getSql(), { id: user.id, role: user.role, is_active: user.isActive });
+  } catch {
+    entitlement = null;
+  }
+  const plan = entitlement?.installed ? entitlement : null;
   const successRate = d.successRate === null ? "—" : `${Math.round(d.successRate * 100)}%`;
   const done = d.checklist.filter((c) => c.done).length;
 
@@ -72,6 +84,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       }
     >
+      {plan && (
+        <div className={`card animate-rise mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:p-5 ${canCreateOrders(plan.status) ? "" : "border-amber-500/30"}`}>
+          <div className="min-w-0">
+            <p className="text-sm text-[var(--muted)]">
+              Plan: <span className="font-medium text-[var(--text)]">{plan.planName}</span>
+              {plan.subscription?.ends_at && plan.status !== "trialing" && <> · ends {fmtDate(plan.subscription.ends_at)}</>}
+              {plan.status === "trialing" && plan.subscription?.trial_ends_at && <> · trial ends {fmtDate(plan.subscription.trial_ends_at)}</>}
+              {" "}· {plan.usage.monthlyOrders} orders this month
+            </p>
+            {!canCreateOrders(plan.status) && (
+              <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
+                New orders are paused while your subscription is {statusLabel(plan.status).toLowerCase()}.
+              </p>
+            )}
+          </div>
+          <span className="ml-auto flex items-center gap-2">
+            <StatusPill status={plan.status} label={statusLabel(plan.status)} />
+            <Link href="/subscription" className="btn btn-secondary btn-sm">Manage plan</Link>
+            <Link href="/billing" className="btn btn-secondary btn-sm">Billing</Link>
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="animate-rise [&>.card]:h-full" style={{ "--d": "0ms" } as CSSProperties}>
           <StatCard label="Today" value="" hint={`${d.todayCount} paid order${d.todayCount === 1 ? "" : "s"} today (IST)`}>

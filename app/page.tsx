@@ -16,7 +16,10 @@ import Link from "next/link";
 import { CreditCard, FlaskConical, Landmark, ReceiptText, ShieldCheck, Webhook } from "lucide-react";
 import { PublicNav, SiteFooter } from "@/components/layout";
 import { FaqItem, Reveal } from "@/components/layout-client";
-import { getInstallState, getSessionSafe } from "@/components/server-data";
+import { dbConfigured, getInstallState, getSessionSafe } from "@/components/server-data";
+import { entitlementRows, minorInr } from "@/components/saas-ui";
+import { getSql } from "@/lib/db";
+import { getPlanCatalogue, type PlanWithPrices } from "@/lib/saas";
 import { BowlGlow } from "@/components/bowl-glow";
 import { HaldenCta } from "@/components/halden-cta";
 import { HaldenReveals, LetterReveal, ShipImage } from "@/components/letter-reveal";
@@ -239,6 +242,18 @@ const CREATE_ORDER_RESPONSE = `201 Created
 
 export default async function Home() {
   const [user, state] = await Promise.all([getSessionSafe(), getInstallState()]);
+  // Pricing comes from the live plan catalogue. While SaaS billing is not
+  // installed (migration 019 pending) or no plan is published, the section
+  // is hidden entirely — no invented prices on the landing page.
+  let plans: PlanWithPrices[] = [];
+  if (dbConfigured()) {
+    try {
+      plans = (await getPlanCatalogue(getSql())).filter((p) =>
+        p.prices.some((price) => price.is_current && Number(price.amount_minor) >= 1));
+    } catch {
+      plans = [];
+    }
+  }
   const ctaHref = user ? "/orders/new" : state.installed ? "/login" : "/setup";
   return (
     <div className="halden flex min-h-screen flex-col">
@@ -472,6 +487,54 @@ export default async function Home() {
               </div>
             </div>
           </section>
+
+          {/* Pricing — live plan catalogue only; hidden while SaaS billing
+              is not installed or no purchasable plan exists. */}
+          {plans.length > 0 && (
+            <section id="pricing" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16">
+              <Reveal><SectionLabel>Pricing</SectionLabel><SectionTitle animated>Plans that grow with your volume</SectionTitle></Reveal>
+              <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {plans.map((plan) => {
+                  const monthly = plan.prices.find((p) => p.interval === "monthly" && p.is_current);
+                  const yearly = plan.prices.find((p) => p.interval === "yearly" && p.is_current);
+                  const rows = entitlementRows(plan.entitlements);
+                  return (
+                    <div key={plan.id} className="card flex flex-col p-6">
+                      <h3 className="text-base font-medium text-[var(--text)]">{plan.name}</h3>
+                      {plan.description && <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{plan.description}</p>}
+                      <p className="mt-4 text-2xl font-medium text-[var(--text)]">
+                        {monthly ? <>{minorInr(monthly.amount_minor)}<span className="text-sm font-normal text-[var(--muted)]">/month</span></> : yearly ? <>{minorInr(yearly.amount_minor)}<span className="text-sm font-normal text-[var(--muted)]">/year</span></> : null}
+                      </p>
+                      {monthly && yearly && Number(yearly.amount_minor) >= 1 && (
+                        <p className="mt-1 text-sm text-[var(--muted)]">or {minorInr(yearly.amount_minor)}/year</p>
+                      )}
+                      {plan.trial_eligible && <p className="mt-1 text-sm text-[var(--muted)]">14-day trial for new merchants</p>}
+                      {rows.length > 0 && (
+                        <ul className="mt-4 space-y-1.5 text-sm">
+                          {rows.map((r) => (
+                            <li key={r.label} className="flex items-center justify-between gap-3">
+                              <span className="text-[var(--muted)]">{r.label}</span>
+                              <span className="font-medium text-[var(--text)]">{r.value}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-auto pt-6">
+                        <Link href={user ? "/subscription" : state.installed ? "/register" : "/setup"} className="btn btn-primary w-full">
+                          {user ? "Choose this plan" : "Get started"}
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
+                Plan payments are verified before a subscription activates — a submitted UPI
+                reference alone never marks an invoice paid. Questions?{" "}
+                <Link href="/contact" className="font-medium text-[var(--accent-text)] hover:opacity-80">Contact us</Link>.
+              </p>
+            </section>
+          )}
 
           {/* FAQ — scroll-mt-24 like every sibling section, so an anchor
               jump (#faq, linked from the footer + mobile menu) clears the

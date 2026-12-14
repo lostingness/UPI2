@@ -70,7 +70,7 @@ export async function middleware(req: NextRequest) {
   const res = withCsp(NextResponse.next());
 
   const path = req.nextUrl.pathname;
-  const isDashboard = path.startsWith("/dashboard") || path.startsWith("/orders") || path.startsWith("/accounts") || path.startsWith("/settings");
+  const isDashboard = path.startsWith("/dashboard") || path.startsWith("/orders") || path.startsWith("/accounts") || path.startsWith("/settings") || path.startsWith("/subscription") || path.startsWith("/billing");
   const isAdmin = path.startsWith("/admin");
   if (!isDashboard && !isAdmin) return res;
 
@@ -143,5 +143,5 @@ export const config = {
   // Round 7 (G8): CSP matcher extended to /setup, /sandbox, /docs,
   // /confirm-password and /logout (bare + subpaths). API routes keep no
   // CSP — JSON responses need none.
-  matcher: ["/", "/login", "/login/:path*", "/register", "/register/:path*", "/dashboard", "/dashboard/:path*", "/admin", "/admin/:path*", "/orders", "/orders/:path*", "/accounts", "/accounts/:path*", "/settings", "/settings/:path*", "/pay/:path*", "/setup", "/setup/:path*", "/sandbox", "/sandbox/:path*", "/docs", "/docs/:path*", "/confirm-password", "/confirm-password/:path*", "/logout", "/logout/:path*"],
+  matcher: ["/", "/login", "/login/:path*", "/register", "/register/:path*", "/dashboard", "/dashboard/:path*", "/admin", "/admin/:path*", "/orders", "/orders/:path*", "/accounts", "/accounts/:path*", "/settings", "/settings/:path*", "/subscription", "/subscription/:path*", "/billing", "/billing/:path*", "/contact", "/contact/:path*", "/pay/:path*", "/setup", "/setup/:path*", "/sandbox", "/sandbox/:path*", "/docs", "/docs/:path*", "/confirm-password", "/confirm-password/:path*", "/logout", "/logout/:path*"],
 };

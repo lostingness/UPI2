@@ -3,6 +3,7 @@ import { listAccounts, validateAccountInput, credentialsJson, publicAccount, acc
 import { createAccountSchema, parseBody } from "@/lib/validate";
 import { getSql } from "@/lib/db";
 import { ok, handleError, readJson } from "@/lib/http";
+import { assertCanAddAccountSaas } from "@/lib/saas";
 export const dynamic = "force-dynamic";
 // Merchant-scoped payment-account CRUD (alias of /api/accounts).
 export async function GET() {
@@ -22,6 +23,8 @@ export async function POST(req: Request) {
     const data = parseBody(createAccountSchema, body);
     validateAccountInput(data as unknown as Record<string, unknown>);
     const sql = getSql();
+    // SaaS active_accounts limit (fail-open pre-migration-019).
+    await assertCanAddAccountSaas(sql, user);
     const existing = await listAccounts(user.id);
     const rows = await sql`
       INSERT INTO payment_accounts (user_id, provider, label, upi_id, payee_name, credentials, is_active, is_default, daily_limit)

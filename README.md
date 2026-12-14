@@ -176,6 +176,38 @@ npm test   # vitest run — 243 tests, all passing
 | Orders stay pending after a manual UPI payment | Expected without a provider API: the gateway cannot see a manual payment by itself. The customer submits their UTR, and you approve it in the dashboard. |
 | `mark-paid` always errors | Deliberate. That route is a disabled stub — there is no API that marks an order paid without proof. |
 
+## SaaS plans & billing (optional)
+
+The gateway can also run as a SaaS: subscription **plans** with monthly/yearly prices and
+entitlement limits (orders per month, active payment accounts), merchant **approval** with a
+14-day trial for new merchants, **invoices** (`BILL-YYYY-…`) with tax breakdowns, credit notes,
+reconciliation, a public **contact form**, and an admin **system-health** page. Merchants manage
+their plan at `/subscription` and pay invoices at `/billing`; admins manage plans, subscriptions
+and billing under `/admin/plans`, `/admin/subscriptions` and `/admin/billing`. The landing page
+shows a pricing section only when purchasable plans exist.
+
+**Migration 019 approval:** SaaS tables arrive in `db/migrations/019_create_saas.sql` and are
+**not applied automatically to a shared/production database** — apply it only after explicit
+approval, with `npm run migrate`. Until then everything degrades honestly: existing merchants
+keep full access (legacy grandfathered, entitlement reads fail open), SaaS pages show a
+"migration 019 not applied" card instead of fake data, and SaaS mutations return `503`.
+
+**Billing setup:** after migration 019, (1) fill in **Admin → Billing → Billing settings**
+(seller/legal name and address, payment instructions, tax mode and CGST/SGST/IGST rates,
+contact details) — invoice requests are blocked until these are complete; (2) create plans
+under **Admin → Plans**; (3) make sure the admin's default payment account is the one that
+should receive subscription payments. With a **manual UPI** account, the merchant pays the QR
+on the invoice page and submits the UPI reference; an admin then approves it only against
+bank evidence (reference, amount, date, receiving account, record locator — the full checklist
+is enforced). With an **automatic provider** account, checkout creates a gateway order and only
+a provider-verified payment settles the invoice. A merchant-submitted reference alone **never**
+marks an invoice paid.
+
+**`ENCRYPTION_KEY` note:** no new environment variables are needed for SaaS. Automatic-provider
+billing checkout decrypts the stored provider credentials, so it needs `ENCRYPTION_KEY` set to
+the same value the credentials were encrypted with; if it is unset, automatic checkout degrades
+with an honest error and manual UPI billing still works.
+
 ## License
 
 MIT License — see [`LICENSE`](LICENSE).
