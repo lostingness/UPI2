@@ -1,0 +1,342 @@
+@import "tailwindcss";
+
+/* Round 5: Tailwind v4 `dark:` defaults to prefers-color-scheme, but this
+   app's theme is the `html.dark` class set by ThemeScript/localStorage.
+   Without this, every `dark:` utility (brand/status text) never applied
+   when the toggle said dark — e.g. brand-600 on the dark surface is 2.74:1.
+   Class-based dark mode makes `dark:` follow the toggle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* UPI Gateway — Axion design system (Round 4).
+   Light-first: near-monochrome #EFEFEF base, one orange accent, system
+   type. Dark theme keeps the Round 3 Meridian navy (#020816) under
+   `html.dark`, switched pre-paint by ThemeScript (localStorage `upi-theme`).
+   TeX Gyre @font-face blocks are GONE — Axion spec is a system stack, and
+   the cdnfonts runtime dependency goes with them.
+   Motion: one ease-out curve, named transitions only. The .reveal system
+   is visible by default and only animates when JS adds .is-visible —
+   content never depends on JS to be seen. */
+
+/* --- Axion theme tokens (Worker 2 consumes these exact names) --- */
+:root {
+  --bg: #EFEFEF;
+  --surface: #ffffff;
+  --surface-2: #f6f6f4;
+  --text: #111111;
+  --muted: #555550;
+  /* Round 5: #8a8a84 was 3.02:1 on #EFEFEF (FAIL). #6b6b64 is 4.67:1 on
+     #EFEFEF, 5.37:1 on white, 4.96:1 on --surface-2 — AA in light theme.
+     Dark theme keeps its own lighter --faint below (6.43:1 on #141a2e). */
+  --faint: #6b6b64;
+  --border: rgba(17, 17, 17, 0.12);
+  --accent: #F26522;
+  --accent-ink: #ffffff;
+  --accent-hover: #e05a1a;
+  --nav-bg: rgba(255, 255, 255, 0.72);
+  --shadow: 0 1px 2px 0 rgb(17 17 17 / 0.06), 0 8px 24px -12px rgb(17 17 17 / 0.18);
+  /* Accent contrast (measured, WCAG AA): #F26522 on white is 3.15:1 and
+     white on #F26522 is 3.15:1 — both FAIL AA for normal text. So text and
+     filled buttons never use raw --accent in light theme:
+     --accent-text / --accent-strong are #C2410C (5.18:1 white-on-fill,
+     4.50:1 on #EFEFEF — exactly AA). Raw #F26522 stays for decoration,
+     large display type, icons and borders only. */
+  --accent-text: #C2410C;
+  --accent-strong: #C2410C;
+  --accent-strong-hover: #9A3412;
+  --color-scheme: light;
+}
+html.dark {
+  --bg: #020816;
+  --surface: #141a2e;
+  --surface-2: #0d1322;
+  --text: #f6f8fc;
+  --muted: #cfd3e0;
+  --faint: #989eac;
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #F26522;
+  --accent-ink: #ffffff;
+  --accent-hover: #ff7a3d;
+  --nav-bg: rgba(20, 26, 46, 0.72);
+  --shadow: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  /* #F26522 on #020816 is 6.35:1 — passes AA, so dark theme MAY use the
+     raw accent for text. Filled buttons keep --accent-strong in both
+     themes because white-on-fill contrast is theme-independent. */
+  --accent-text: #ff8a4d;
+  --accent-strong: #C2410C;
+  --accent-strong-hover: #9A3412;
+  --color-scheme: dark;
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Brand scale — kept: docs/admin/pay pages (Worker 2 scope) use
+     bg-brand-600 / text-brand-400 / ring-brand-500 throughout. */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --color-brand-950: #1e1b4b;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-card: 0 1px 2px 0 rgb(17 17 17 / 0.06);
+  --shadow-pop: 0 8px 24px -12px rgb(17 17 17 / 0.25);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+}
+
+@layer base {
+  html { color-scheme: var(--color-scheme); scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text); }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  /* One entrance: fade + rise 8px, 400ms, stagger via inline --d. */
+  @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes qr-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin-slow { to { transform: rotate(360deg); } }
+  /* Round 8: gentle float for the auth illustration's floating groups
+     (shield, coin, receipt card). 6s ease-in-out, staggered via --d.
+     The global prefers-reduced-motion rule below collapses it. */
+  @keyframes float-soft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .auth-float { animation: float-soft 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  .animate-rise { animation: rise-in 400ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
+  .animate-qr { animation: qr-in 300ms var(--ease-out) both; }
+  .animate-menu { animation: menu-in 180ms var(--ease-out) both; }
+  .animate-spin-slow { animation: spin-slow 1s linear infinite; }
+  /* Scroll reveal: visible by default. JS (IntersectionObserver in
+     layout-client Reveal) only adds .is-visible, which plays the entrance
+     once. No JS, no observer, or a failed observer → content stays visible. */
+  .reveal { opacity: 1; transform: none; }
+  .reveal.is-visible { animation: rise-in 400ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+    .reveal, .reveal.is-visible { opacity: 1; transform: none; animation: none; }
+    /* Round 9: no press pulse, no bubble ring when reduced motion is on
+       (the JS listener skips them too — this is the belt). */
+    .click-pressed { animation: none; }
+    .click-bubble { display: none; }
+  }
+}
+
+@layer components {
+  /* ---------- Buttons (compact scale: min-h-9) ---------- */
+  .btn {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2
+           text-sm font-medium transition-colors duration-150
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]
+           disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50
+           active:scale-[0.98];
+  }
+  .btn-sm { @apply min-h-8 px-3 py-1.5 text-xs; }
+  .btn-lg { @apply min-h-11 px-5 py-2.5 text-sm; }
+  .btn-primary { @apply bg-brand-600 text-white hover:bg-brand-500; }
+  /* Accent CTA — filled with --accent-strong (#C2410C) so white text
+     passes AA in both themes (5.18:1). Raw #F26522 with white text is
+     3.15:1 and is never used as a button fill. */
+  .btn-accent { background: var(--accent-strong); color: var(--accent-ink); }
+  .btn-accent:hover { background: var(--accent-strong-hover); }
+  .btn-secondary {
+    background: var(--surface-2); color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .btn-secondary:hover { background: var(--surface); }
+  .btn-dark { background: var(--text); color: var(--bg); }
+  .btn-dark:hover { opacity: 0.88; }
+  /* Round 5: white on emerald-600 is 3.77:1 (FAIL). emerald-700 is 5.48:1. */
+  .btn-success { @apply bg-emerald-700 text-white hover:bg-emerald-800; }
+  .btn-danger {
+    /* Round 5: #dc2626 was 4.20:1 on #EFEFEF (FAIL). #b91c1c is 5.63:1. */
+    background: transparent; color: #b91c1c;
+    box-shadow: inset 0 0 0 1px rgb(185 28 28 / 0.4);
+  }
+  .btn-danger:hover { background: rgb(185 28 28 / 0.08); }
+  html.dark .btn-danger { color: #fca5a5; }
+  .btn-ghost { color: var(--muted); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+
+  /* ---------- Axion primitives ---------- */
+  /* Liquid glass pill — near-transparent white, blur, inset shadow,
+     gradient border via mask-composite. */
+  .liquid-glass {
+    position: relative;
+    background: var(--nav-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 0 rgb(0 0 0 / 0.04), var(--shadow);
+  }
+  .liquid-glass::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08) 40%, rgb(0 0 0 / 0.06) 75%, rgb(255 255 255 / 0.35));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  html.dark .liquid-glass { box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 0 rgb(0 0 0 / 0.3), var(--shadow); }
+  .liquid-glass-strong {
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.6), var(--shadow);
+  }
+  /* Generic glass panel (theme-aware) — kept for compat. */
+  .glass {
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+
+  /* Text roll — duplicated label, hover slides one line up in 500ms.
+     The fixed 1.25em height is what clips the second line until hover;
+     without it both lines show stacked. */
+  .text-roll { display: inline-block; overflow: hidden; vertical-align: top; line-height: 1.25; height: 1.25em; }
+  .text-roll > span { display: block; transition: transform 500ms cubic-bezier(0.25, 0.1, 0.25, 1); will-change: transform; }
+  .text-roll > span + span { color: var(--accent-text); }
+  /* Round 5: inside a filled accent button the roll's 2nd line sits on
+     --accent-strong (#C2410C) — accent-text there is 1.00:1 (light) /
+     2.22:1 (dark). White (--accent-ink) is 5.18:1 in both themes. */
+  .btn-expand .text-roll > span + span { color: var(--accent-ink); }
+  a:hover .text-roll > span, button:hover .text-roll > span, .text-roll:hover > span { transform: translateY(-100%); }
+  @media (prefers-reduced-motion: reduce) {
+    .text-roll > span { transition: none; }
+    a:hover .text-roll > span, button:hover .text-roll > span, .text-roll:hover > span { transform: none; }
+  }
+
+  /* Expanding button — 36px circle grows to a pill, label fades in. */
+  .btn-expand {
+    display: inline-flex; align-items: center; gap: 0; height: 2.25rem; min-width: 2.25rem;
+    padding: 0 0.625rem; border-radius: 9999px; overflow: hidden; white-space: nowrap;
+    background: var(--accent-strong); color: var(--accent-ink);
+    transition: gap 300ms var(--ease-out), padding 300ms var(--ease-out), background-color 150ms;
+  }
+  .btn-expand:hover { background: var(--accent-strong-hover); gap: 0.5rem; padding: 0 1rem; }
+  .btn-expand .btn-expand-icon { flex: none; transition: transform 300ms var(--ease-out); }
+  .btn-expand:hover .btn-expand-icon { transform: rotate(45deg); }
+  .btn-expand .btn-expand-label {
+    max-width: 0; opacity: 0; overflow: hidden; font-size: 0.875rem; font-weight: 500;
+    transition: max-width 300ms var(--ease-out), opacity 200ms var(--ease-out);
+  }
+  .btn-expand:hover .btn-expand-label, .btn-expand:focus-visible .btn-expand-label { max-width: 12rem; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-expand, .btn-expand .btn-expand-icon, .btn-expand .btn-expand-label { transition: none; }
+    .btn-expand { gap: 0.5rem; padding: 0 1rem; }
+    .btn-expand .btn-expand-label { max-width: 12rem; opacity: 1; }
+  }
+
+  /* ---------- Cards / forms / tables (theme-aware) ---------- */
+  .card {
+    background: var(--surface);
+    border-radius: 1rem;
+    box-shadow: inset 0 0 0 1px var(--border), var(--shadow);
+  }
+  .card-header {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5;
+    border-color: var(--border);
+  }
+  .card-title { @apply text-sm font-medium; color: var(--text); }
+
+  .label { @apply mb-1.5 block text-sm font-medium; color: var(--muted); }
+  .input {
+    @apply block min-h-10 w-full rounded-lg border-0 px-3 py-2 text-sm transition-colors duration-150
+           focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--accent-text)]
+           disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .input::placeholder { color: var(--faint); }
+  select.input {
+    @apply appearance-none pr-8;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%238a8a84'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 1.25rem;
+  }
+  textarea.input { @apply min-h-24 py-2.5; }
+  .help { @apply mt-1.5 text-xs; color: var(--faint); }
+  .th { @apply whitespace-nowrap px-4 py-3 text-left text-xs font-medium sm:px-5; color: var(--faint); }
+  .td { @apply px-4 py-3.5 text-sm sm:px-5; color: var(--text); }
+  .kbd {
+    @apply rounded px-1.5 py-0.5 font-mono text-[13px];
+    background: var(--surface-2); color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .navlink {
+    @apply flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150;
+    color: var(--muted);
+  }
+  .navlink:hover { background: var(--surface-2); color: var(--text); }
+  .navlink-active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .navlink svg { @apply h-4 w-4 shrink-0; color: var(--faint); }
+  .navlink-active svg { color: var(--accent-text); }
+
+  .receipt-row {
+    @apply flex items-center justify-between gap-4 border-b px-4 py-3 text-sm last:border-b-0 sm:px-5;
+    border-color: var(--border);
+  }
+  .receipt-row dt { color: var(--muted); }
+  .receipt-row dd { @apply text-right font-medium tabular-nums; color: var(--text); }
+  .meta { @apply font-mono text-xs tabular-nums; color: var(--faint); }
+  .skeleton { @apply animate-pulse rounded-lg; background: var(--surface-2); }
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  /* ---------- Blur-on-click overlay ---------- */
+  .blur-overlay {
+    position: fixed; inset: 0; z-index: 20; pointer-events: none;
+    -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1);
+    opacity: 0; transition: opacity 200ms var(--ease-out);
+  }
+  .blur-overlay.is-blurring { opacity: 1; }
+
+  /* ---------- Round 9: click feedback (press pulse + bubble ring) ----------
+     Applied by the global listener in components/click-feedback.tsx to
+     every clickable element (a, button, [role=button], summary, ...).
+     The pulse is a 150ms keyframe scale (not a transition) so it never
+     replaces an element's own transition list, and it self-reverses —
+     the class only has to be present, then it is removed after 140ms.
+     The bubble is a fixed ring spawned at the tap point (JS sets left /
+     top / size inline); it expands and fades in 450ms. Both are
+     pointer-events-none and sit above the nav (z-40) so the ring is
+     visible even over the header. Reduced motion kills both (see the
+     base-layer media query above + the JS guard). */
+  @keyframes click-press { 0% { transform: scale(1); } 45% { transform: scale(0.96); } 100% { transform: scale(1); } }
+  .click-pressed { animation: click-press 150ms var(--ease-out); }
+  @keyframes bubble-pop { from { transform: scale(0.25); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+  .click-bubble {
+    position: fixed; z-index: 60; pointer-events: none; border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, var(--accent-text) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    animation: bubble-pop 450ms var(--ease-out) forwards;
+  }
+}
+
+/* Mobile bottom sheet (LiquidNav menu) — slides up, eased. The <details>
+   open state drives it; no JS is needed to open it (first-tap fix). */
+details[data-sheet] > .nav-sheet { transform: translateY(110%); transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+details[data-sheet][open] > .nav-sheet { transform: translateY(0); }
+details[data-sheet] > .nav-backdrop { opacity: 0; transition: opacity 250ms var(--ease-out); }
+details[data-sheet][open] > .nav-backdrop { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  details[data-sheet] > .nav-sheet, details[data-sheet] > .nav-backdrop { transition: none; transform: none; }
+  details[data-sheet] > .nav-sheet { transform: none; }
+}
